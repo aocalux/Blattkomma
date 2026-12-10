@@ -1,0 +1,393 @@
+<!doctype html>
+<!--
+MIT License
+
+Copyright (c) 2026 Julia Prickartz
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="de">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Blattkomma</title>
+    <link rel="stylesheet" href="style.css">
+   
+    <script defer src="js/model.js"></script>
+    <script defer src="js/images.js"></script>
+    <script defer src="js/editor.js"></script>
+    <script defer src="js/typography.js"></script>
+    <script defer src="js/math.js"></script>
+    <script defer src="js/page-layout.js"></script>
+    <script defer src="js/preview.js"></script>
+    <script defer src="js/documents.js"></script>
+    <script defer src="js/app.js"></script>
+</head>
+
+<body>
+    <header class="menu-bar">
+        <div class="menu-inner">
+            <div class="toolbar">
+                <details class="actions" id="fileMenu">
+                    <summary>Datei</summary>
+                    <div>
+                        <button id="open">Datei öffnen</button>
+                        <button id="saveMarkdown">Datei speichern</button>
+                        <button id="openTemplate">Vorlage öffnen</button>
+                        <button id="saveTemplate">Vorlage speichern</button>
+                        <button id="saveClean">PDF zur Weitergabe exportieren</button>
+                    </div>
+                </details>
+                <input id="file" type="file" accept=".md,.markdown,text/markdown" hidden>
+                <input id="templateFile" type="file" accept=".md,.markdown,text/markdown" hidden>
+                <input id="filename" aria-label="Dateiname" maxlength="163" spellcheck="false">
+                <div id="formatActions" class="row" role="group" aria-label="Textformatierung"></div>
+                <details class="actions" id="formulaMenu">
+                    <summary>Formel einfügen</summary>
+                    <div id="formulaActions"></div>
+                </details>
+                <details class="actions" id="blockMenu">
+                    <summary>Block einfügen</summary>
+                    <div id="add">
+                        <button data-add="task">Aufgabe</button>
+                        <button data-add="text">Text / Abschnitt</button>
+                        <button data-add="formula">Formel</button>
+                        <button data-add="answer">Schreibbereich</button>
+                        <button data-add="column" hidden>Spaltenumbruch</button>
+                        <button data-add="page">Seitenumbruch</button>
+                    </div>
+                </details>
+                <button id="openLayout">Layout</button>
+                <div class="row menu-end">
+                    <button id="preview">Live-Vorschau</button>
+                    <button id="focusPreview" hidden>Vorschau zeigen</button>
+                    <button id="openCheatSheet">Cheat Sheet</button>
+                    <button id="openAbout">Über</button>
+                </div>
+            </div>
+        </div>
+    </header>
+    <main>
+        <div class="editor">
+            <section aria-labelledby="sheet-heading">
+                <h2 id="sheet-heading">Arbeitsblatt</h2>
+                <div class="fields">
+                    <label class="field">Titel <input id="title" maxlength="160"></label>
+                    <label class="field">Untertitel <input id="subtitle" maxlength="200"></label>
+                    <label class="field span">Hinweise und Hilfsmittel <textarea id="instructions" rows="2"
+                            maxlength="1800"></textarea></label>
+                </div>
+            </section>
+
+            <section aria-labelledby="content-heading">
+                <h2 id="content-heading">Inhalt</h2>
+                <p id="pointsNotice" class="points-notice" role="status" hidden></p>
+                <div id="blocks"></div>
+
+            </section>
+        </div>
+        <aside aria-labelledby="outline-heading">
+            <h2 id="outline-heading">Blöcke</h2>
+            <ol id="outline"></ol>
+        </aside>
+    </main>
+    <dialog id="layoutDialog" aria-labelledby="layout-heading">
+        <header>
+            <h2 id="layout-heading">Layout und Vorlage</h2>
+            <form method="dialog"><button>Schließen</button></form>
+        </header>
+        <div id="template">
+            <details name="layout-section" open>
+                <summary>Seitenmaße</summary>
+                <div class="fields">
+                    <label class="field">Seitenrand (mm) <input id="margin" type="number" min="12" max="30"
+                            step="0.5"></label>
+                    <label class="field">Spalten <select id="columns">
+                            <option value="1">Eine</option>
+                            <option value="2">Zwei</option>
+                        </select></label>
+                    <label class="field">Spaltenabstand (mm) <input id="columnGap" type="number" min="0" max="30"
+                            step="0.5"></label>
+                    <label class="field">Seitenoberkante bis Kopfzeile (mm) <input id="headerEdge" type="number" min="0"
+                            max="80" step="0.5" placeholder="Seitenrand"></label>
+                    <label class="field">Fußzeile bis Blattunterkante (mm) <input id="footerEdge" type="number" min="0"
+                            max="80" step="0.5" placeholder="Seitenrand"></label>
+                </div>
+            </details>
+            <details name="layout-section">
+                <summary>Schrift und Farbe</summary>
+                <div class="fields">
+                    <label class="field">Schriftfamilie <select id="font">
+                            <option value="sans-serif">Serifenlos</option>
+                            <option value="serif">Serifenschrift</option>
+                        </select></label>
+                    <label class="field">Schriftart <input id="fontName" list="localFonts" maxlength="100"><datalist
+                            id="localFonts"></datalist></label>
+                    <div><button id="loadFonts" type="button" hidden>Installierte Schriften laden</button></div>
+                    <label class="field">Schriftgröße (pt) <input id="fontSize" type="number" min="9" max="18"></label>
+                    <label class="field">Akzentfarbe <input id="color" type="color"></label>
+                </div>
+            </details>
+            <details name="layout-section">
+                <summary>Kopfzeile</summary>
+                <fieldset>
+                    <div class="fields">
+                        <label class="field">Links <textarea id="headerText" maxlength="300" rows="3"
+                                placeholder="z. B. Schule und Lehrkraft"></textarea></label>
+                        <label class="field">Mitte <textarea id="headerCenter" maxlength="300" rows="3"
+                                placeholder="z. B. Fach"></textarea></label>
+                        <label class="field">Rechts <textarea id="headerRight" maxlength="300" rows="3"
+                                placeholder="z. B. Klasse und Datum"></textarea></label>
+                    </div>
+                    <div class="row math-tools">
+                        <label><input id="nameLine" type="checkbox"> Namensfeld</label>
+                        <label><input id="classLine" type="checkbox"> Klassenfeld</label>
+                        <label><input id="dateLine" type="checkbox"> Datumsfeld</label>
+                        <label><input id="subjectLine" type="checkbox"> Fachfeld</label>
+                    </div>
+                    <div class="row math-tools">
+                        <button type="button" id="chooseLogo">Logo hinzufügen</button>
+                        <input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+                        <img id="logoPreview" class="logo-preview" alt="Schullogo" hidden>
+                        <button type="button" id="removeLogo" hidden>Logo entfernen</button>
+                        <label>Logo <select id="logoPosition">
+                                <option value="left">links</option>
+                                <option value="center">mittig</option>
+                                <option value="right">rechts</option>
+                            </select></label>
+                    </div>
+                </fieldset>
+                <div class="fields">
+                    <label><input id="headerRule" type="checkbox"> Trennlinie nach der Kopfzeile</label>
+                    <label class="field">Abstand nach dem Logo (mm) <input id="logoGap" type="number" min="0" max="30"
+                            step="0.5"></label>
+                    <label class="field">Abstand vor den Eintragsfeldern (mm) <input id="fieldPadding" type="number"
+                            min="0" max="30" step="0.5"></label>
+                    <label class="field">Abstand vor der Trennlinie (mm) <input id="headerRuleGap" type="number" min="0"
+                            max="30" step="0.5"></label>
+                    <label class="field">Zeilenabstand in der Kopfzeile (mm) <input id="headerLineGap" type="number"
+                            min="0" max="6" step="0.5"></label>
+                    <label class="field">Abstand nach der Kopfzeile (mm) <input id="headerAfter" type="number" min="0"
+                            max="30" step="0.5"></label>
+                </div>
+            </details>
+            <details name="layout-section">
+                <summary>Titel und Hinweise</summary>
+                <div class="fields">
+                    <label class="field">Ausrichtung Titel und Untertitel <select id="titleAlign">
+                            <option value="left">Links</option>
+                            <option value="center">Zentriert</option>
+                        </select></label>
+                    <label class="field">Abstand vor dem Titel (mm) <input id="titleBefore" type="number" min="0"
+                            max="30" step="0.5"></label>
+                    <label class="field">Abstand zwischen Titel und Untertitel (mm) <input id="subtitleGap"
+                            type="number" min="0" max="30" step="0.5"></label>
+                    <label class="field">Abstand nach Titel und Untertitel (mm) <input id="titleAfter" type="number"
+                            min="0" max="30" step="0.5"></label>
+                    <label class="field">Abstand vor Hinweisen (mm) <input id="notesBefore" type="number" min="0"
+                            max="30" step="0.5"></label>
+                    <label class="field">Abstand nach Hinweisen (mm) <input id="notesAfter" type="number" min="0"
+                            max="30" step="0.5"></label>
+                </div>
+            </details>
+            <details name="layout-section">
+                <summary>Aufgaben und Blöcke</summary>
+                <div class="fields">
+                    <label class="field span">Aufgabenbezeichnung ({nummer}) <input id="taskFormat" maxlength="100"
+                            placeholder="Aufgabe {nummer}"></label>
+                    <label class="field">Abstand nach der Aufgabenüberschrift (mm) <input id="taskHeadingGap"
+                            type="number" min="0" max="30" step="0.5"></label>
+                    <label class="field">Zeilenabstand im Text (mm) <input id="textLineGap" type="number" min="0"
+                            max="10" step="0.5"></label>
+                    <label class="field">Abstand zwischen Blöcken (mm) <input id="blockGap" type="number" min="0"
+                            max="30" step="0.5"></label>
+                    <label class="field">Abstand vor Bildern (mm) <input id="imageGap" type="number" min="0" max="30"
+                            step="0.5"></label>
+                    <label class="field">Abstand vor dem Schreibbereich (mm) <input id="writingGap" type="number"
+                            min="0" max="30" step="0.5"></label>
+                </div>
+            </details>
+            <details name="layout-section">
+                <summary>Fußzeile</summary>
+                <fieldset>
+                    <div class="fields">
+                        <label class="field">Links <textarea id="footerText" maxlength="300"
+                                rows="2"></textarea></label>
+                        <label class="field">Mitte <textarea id="footerCenter" maxlength="300"
+                                rows="2"></textarea></label>
+                        <label class="field">Rechts <textarea id="footerRight" maxlength="300"
+                                rows="2"></textarea></label>
+                    </div>
+                    <div class="fields">
+                        <label><input id="pageNumbers" type="checkbox"> Seitenzahlen</label>
+                        <label class="field">Seitenformat ({seite}, {gesamt}) <input id="pageFormat" maxlength="100"
+                                placeholder="Seite {seite} von {gesamt}"></label>
+                    </div>
+                </fieldset>
+                <div class="fields">
+                    <label><input id="footerRule" type="checkbox"> Trennlinie vor der Fußzeile</label>
+                    <label class="field">Abstand vor der Fußzeile (mm) <input id="footerBefore" type="number" min="0"
+                            max="30" step="0.5"></label>
+                    <label class="field">Abstand nach der Trennlinie (mm) <input id="footerRuleGap" type="number"
+                            min="0" max="30" step="0.5"></label>
+                    <label class="field">Zeilenabstand in der Fußzeile (mm) <input id="footerLineGap" type="number"
+                            min="0" max="6" step="0.5"></label>
+                </div>
+            </details>
+            <details name="layout-section">
+                <summary>Klassenarbeit / Test</summary>
+                <div class="fields">
+                    <label><input id="testMode" type="checkbox"> Klassenarbeit / Test aktivieren</label>
+                    <label class="field">Punkteformat ({punkte}, {einheit}) <input id="pointsFormat" maxlength="100"
+                            placeholder="({punkte} Punkte)"></label>
+                    <label><input id="scoreAchieved" type="checkbox"> Feld für erreichte Punkte</label>
+                    <label><input id="scoreTotal" type="checkbox"> Gesamtpunkte anzeigen</label>
+                    <label><input id="scoreGrade" type="checkbox"> Notenfeld</label>
+                    <label class="field">Abstand vor der Auswertung (mm) <input id="scoreGap" type="number" min="0"
+                            max="30" step="0.5"></label>
+                </div>
+            </details>
+        </div>
+        <div class="row layout-actions">
+            <button id="resetTemplate">Standardvorlage laden</button>
+            <button id="shareLayout">Vorlagenlink kopieren</button>
+        </div>
+    </dialog>
+    <dialog id="linkDialog" aria-labelledby="link-heading">
+        <header>
+            <h2 id="link-heading">Vorlagenlink</h2>
+            <form method="dialog"><button>Schließen</button></form>
+        </header>
+        <label class="field">Zum Kopieren <input id="link" readonly></label>
+    </dialog>
+
+
+    <dialog id="cheatDialog" aria-labelledby="cheat-heading">
+        <header>
+            <h2 id="cheat-heading">Markdown- und LaTeX-Cheat-Sheet</h2>
+            <form method="dialog"><button>Schließen</button></form>
+        </header>
+        <div class="cheat-sheet">
+            <section>
+                <h3>Markdown und Text</h3>
+                <dl>
+                    <dt>Fett</dt>
+                    <dd><code>**Text**</code></dd>
+                    <dt>Kursiv</dt>
+                    <dd><code>*Text*</code></dd>
+                    <dt>Unterstrichen</dt>
+                    <dd><code>__Text__</code></dd>
+                    <dt>Liste</dt>
+                    <dd><code>- Erster Eintrag</code></dd>
+                    <dt>Textfarbe</dt>
+                    <dd><code>[blau]Text[/blau]</code></dd>
+                    <dt>Formel im Text</dt>
+                    <dd><code>$x^2 + 1$</code></dd>
+                    <dt>Abgesetzte Formel</dt>
+                    <dd><code>$$\frac{1}{2}$$</code></dd>
+                </dl>
+            </section>
+            <section>
+                <h3>Griechische Buchstaben</h3>
+                <dl>
+                    <dt>α, β, γ, δ</dt>
+                    <dd><code>\alpha \beta \gamma \delta</code></dd>
+                    <dt>ε, ζ, η, θ</dt>
+                    <dd><code>\epsilon \zeta \eta \theta</code></dd>
+                    <dt>ι, κ, λ, μ</dt>
+                    <dd><code>\iota \kappa \lambda \mu</code></dd>
+                    <dt>ν, ξ, ο, π</dt>
+                    <dd><code>\nu \xi ο \pi</code></dd>
+                    <dt>ρ, σ, τ, υ</dt>
+                    <dd><code>\rho \sigma \tau \upsilon</code></dd>
+                    <dt>φ, χ, ψ, ω</dt>
+                    <dd><code>\phi \chi \psi \omega</code></dd>
+                    <dt>Γ, Δ, Θ, Λ, Ξ</dt>
+                    <dd><code>\Gamma \Delta \Theta \Lambda \Xi</code></dd>
+                    <dt>Π, Σ, Υ, Φ, Ψ, Ω</dt>
+                    <dd><code>\Pi \Sigma \Upsilon \Phi \Psi \Omega</code></dd>
+                    <dt>Varianten ϕ, ϑ, ϵ</dt>
+                    <dd><code>\varphi \vartheta \varepsilon</code></dd>
+                </dl>
+            </section>
+            <section>
+                <h3>Zahlenmengen und Rechenzeichen</h3>
+                <dl>
+                    <dt>ℕ, ℤ, ℚ, ℝ, ℂ</dt>
+                    <dd><code>\mathbb{N} \mathbb{Z} \mathbb{Q} \mathbb{R} \mathbb{C}</code></dd>
+                    <dt>∈, ∉, ⊆</dt>
+                    <dd><code>\in \notin \subseteq</code></dd>
+                    <dt>∪, ∩, ∅</dt>
+                    <dd><code>\cup \cap \emptyset</code></dd>
+                    <dt>Plus, Minus, ±</dt>
+                    <dd><code>+ - \pm</code></dd>
+                    <dt>Malpunkt ·, Kreuz ×</dt>
+                    <dd><code>\cdot \times</code></dd>
+                    <dt>Geteilt ÷, Doppelpunkt</dt>
+                    <dd><code>\div :</code></dd>
+                    <dt>Vergleiche</dt>
+                    <dd><code>= \ne \lt \le \gt \ge \approx</code></dd>
+                    <dt>Kongruenz modulo 3</dt>
+                    <dd><code>8 \equiv 2 \pmod{3}</code></dd>
+                    <dt>Modulo als Operator</dt>
+                    <dd><code>8 \bmod 3 = 2</code></dd>
+                    <dt>Geometrische Kongruenz</dt>
+                    <dd><code>ABC \cong DEF</code></dd>
+                </dl>
+            </section>
+            <section>
+                <h3>LaTeX-Formeln</h3>
+                <dl>
+                    <dt>Bruch</dt>
+                    <dd><code>\frac{a}{b}</code></dd>
+                    <dt>Wurzel</dt>
+                    <dd><code>\sqrt{x}</code></dd>
+                    <dt>Hoch- und Tiefstellung</dt>
+                    <dd><code>x^{2}, a_{n}</code></dd>
+                    <dt>Lücke</dt>
+                    <dd><code>\frac{\luecke[2]}{3}</code></dd>
+                    <dt>Vergleiche</dt>
+                    <dd><code>a \le b,\quad a \ne b</code></dd>
+                    <dt>Summe</dt>
+                    <dd><code>\sum_{k=1}^{n}k</code></dd>
+                    <dt>Integral</dt>
+                    <dd><code>\int_a^b f(x)\,dx</code></dd>
+                    <dt>Matrix</dt>
+                    <dd><code>\begin{pmatrix}a &amp; b \\ c &amp; d\end{pmatrix}</code></dd>
+                </dl>
+            </section>
+        </div>
+    </dialog>
+    <dialog id="aboutDialog" aria-labelledby="about-heading">
+        <header>
+            <h2 id="about-heading">Über Blattkomma</h2>
+            <form method="dialog"><button>Schließen</button></form>
+        </header>
+        <p>Arbeitsblätter gestalten, als Markdown speichern und als PDF weitergeben.</p>
+        <p id="copyright">
+            Developed with AI assistance, reviewed and corrected by a human. <br>
+            <a href="https://go.julia.sh/mit" target="_blank" rel="noopener noreferrer">MIT
+                License, Copyright © 2026 Julia Prickartz</a>
+        </p>
+    </dialog>
+
+</body>
+
+</html>
