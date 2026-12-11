@@ -1,1 +1,22 @@
+# macOS
 .DS_Store
+
+# Xcode – lokale Build-Ausgaben
+MacOS-App/Blattkomma/DerivedData/
+MacOS-App/Blattkomma/build/
+*.xcarchive
+*.xcresult
+*.dSYM
+*.dSYM.zip
+
+# Xcode – persönliche Einstellungen und Sitzungsdaten
+MacOS-App/Blattkomma/xcuserdata/
+*.xcuserstate
+
+# Swift Package Manager – lokale Build-Ausgaben
+MacOS-App/Blattkomma/.build/
+
+# Exportierte App-Pakete im Repository-Ordner
+/*.app
+/*.dmg
+/*.pkg
