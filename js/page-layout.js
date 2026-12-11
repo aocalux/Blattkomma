@@ -284,15 +284,21 @@ function layoutSheet() {
         if (y + height > bottom && y > columnTop) nextColumn();
     }
 
-    function place(box, { center = false, color = "#252126", gap = 3 } = {}) {
+    function place(
+        box,
+        { center = false, color = "#252126", gap = 3, indent = 0 } = {},
+    ) {
         const ratio = Math.min(
             1,
-            width / Math.max(1, box.width),
+            (width - indent) / Math.max(1, box.width),
             (bottom - top - gap) / Math.max(1, box.above + box.below),
         );
         const height = (box.above + box.below) * ratio;
         space(height + gap);
-        const x = xStart + (center ? (width - box.width * ratio) / 2 : 0);
+        const x =
+            xStart +
+            indent +
+            (center ? (width - indent - box.width * ratio) / 2 : 0);
         const baseline = y + box.above * ratio;
         pages.at(-1).push((context) => {
             context.save();
@@ -323,6 +329,7 @@ function layoutSheet() {
         center = false,
         lineGap = mm(template.textLineGap),
         parts = inlineParts(text, useMath),
+        indent = 0,
     ) {
         const makeText = (value) =>
             glyph(value, fontSize, furniture.font, style);
@@ -334,12 +341,13 @@ function layoutSheet() {
                 gap: lineGap,
                 color,
                 center,
+                indent,
             });
             row = [];
             used = 0;
         }
         function append(box) {
-            if (row.length && used + box.width > width) flush();
+            if (row.length && used + box.width > width - indent) flush();
             if (box.whitespace && !row.length) return;
             row.push(box);
             used += box.width;
@@ -374,7 +382,7 @@ function layoutSheet() {
                 const whitespace = /^\s/u.test(word);
                 const box = formatted(whitespace ? " " : word);
                 box.whitespace = whitespace;
-                if (!whitespace && box.width > width) {
+                if (!whitespace && box.width > width - indent) {
                     for (const char of word) append(formatted(char));
                 } else append(box);
             }
@@ -402,11 +410,28 @@ function layoutSheet() {
                     .replace(index ? /^\n/ : /$^/, "")
                     .replace(index < sections.length - 1 ? /\n$/ : /$^/, "");
                 if (!trimmed) return;
+                const listMarker =
+                    /^([^\S\r\n]*)([-+*•]|\d+\.|[A-Za-z]\))[^\S\r\n]+/;
+                const lineIndents = [];
+                const levels = [0];
+                const normalizedLines = trimmed.split(/\r?\n/).map((line) => {
+                    const marker = line.match(listMarker);
+                    if (!marker) {
+                        if (line.trim()) levels.length = 1;
+                        lineIndents.push(0);
+                        return line;
+                    }
+                    const spaces = marker[1].replaceAll("\t", "    ").length;
+                    while (levels.at(-1) > spaces) levels.pop();
+                    if (levels.at(-1) < spaces) levels.push(spaces);
+                    lineIndents.push(
+                        Math.min(mm(5 * levels.length), width / 2),
+                    );
+                    const label = /^[-+*•]$/.test(marker[2]) ? "•" : marker[2];
+                    return label + "  " + line.slice(marker[0].length);
+                });
                 const rows = [[]];
-                const formatted = inlineParts(
-                    trimmed.replace(/^[ \t]*[-+] /gm, "•  "),
-                    true,
-                );
+                const formatted = inlineParts(normalizedLines.join("\n"), true);
                 for (const item of formatted) {
                     if (item.formula) {
                         rows.at(-1).push(item);
@@ -417,7 +442,7 @@ function layoutSheet() {
                         if (value) rows.at(-1).push({ ...item, value });
                     });
                 }
-                for (const row of rows)
+                for (const [lineIndex, row] of rows.entries()) {
                     paragraph(
                         "",
                         size,
@@ -427,7 +452,9 @@ function layoutSheet() {
                         false,
                         mm(template.textLineGap),
                         row,
+                        lineIndents[lineIndex],
                     );
+                }
             }
         });
     }
@@ -551,7 +578,6 @@ function layoutSheet() {
             paragraph(heading, size * 1.12, "bold", false, template.color);
             y += gap;
         }
-
         if (block.type === "formula" && block.text.trim()) {
             // A standalone box also accepts a multi-line aligned environment.
             place(formula(block.text.trim(), true), {
@@ -561,7 +587,6 @@ function layoutSheet() {
         } else if (block.type !== "formula" && block.text.trim()) {
             richText(block.text);
         }
-
         for (const asset of block.images || []) {
             const loaded = taskImageCache.get(asset.data)?.image;
             if (!loaded) continue;
@@ -756,6 +781,5 @@ function pageCanvas(layout, index, resolution, owner = document) {
         context.font = size + "px " + font;
         drawFields(layout.scoreFields, layout.scoreY + size);
     }
-    
     return canvas;
 }
