@@ -12,8 +12,8 @@ struct BlattkommaApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .toolbar(removing: .title)
         }
-        .windowStyle(.hiddenTitleBar)
         .commands {
             BlattkommaFileCommands()
         }
