@@ -60,7 +60,7 @@ public class App extends Application {
         });
 
         window.setTitle("Blattkomma");
-        window.setScene(new Scene(view, 1200, 800));
+        window.setScene(new Scene(view, 1350, 800));
         window.show();
 
         engine.load(APP_URL);
