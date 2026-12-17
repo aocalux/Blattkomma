@@ -1,0 +1,80 @@
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.rsuser
+*.sln.ide
+
+# Build output
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+artifacts/
+publish/
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+.nuget/
+project.lock.json
+project.fragment.lock.json
+
+# Visual Studio publishing
+*.pubxml.user
+*.publishproj
+PublishScripts/
+
+# Debugging and diagnostics
+*.pdb
+*.dmp
+*.log
+*.cache
+TestResults/
+*.coverage
+*.coveragexml
+
+# WebView2 user data
+*.WebView2/
+EBWebView/
+
+# Generated installers
+*.msi
+*.msm
+setup.exe
+Blattkomma-Setup*.exe
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+._*
+
+# JetBrains
+.idea/
+
+# Local secrets and signing certificates
+*.pfx
+*.p12
+*.snk
